@@ -49,6 +49,8 @@ jobs:
         with:
           context: .
           push: true
+          build-args: |
+            VITE_GOOGLE_MAPS_API_KEY=${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
           tags: |
             ${{ secrets.DOCKER_USERNAME }}/food-delivery-app:${{ github.ref_name }}
             ${{ secrets.DOCKER_USERNAME }}/food-delivery-app:${{ github.sha }}
