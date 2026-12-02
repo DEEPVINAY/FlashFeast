@@ -98,5 +98,54 @@ resource "google_compute_instance" "flash_feast" {
 
     # Allow default users to run docker without sudo
     usermod -aG docker $(logname 2>/dev/null || echo ubuntu) || true
+
+    # Install VM boot warm-up script to prevent cold starts on power-on
+    printf '%s\n' \
+      '#!/bin/bash' \
+      'set -euo pipefail' \
+      '' \
+      'CONTAINER_NAME="app"' \
+      'APP_URL="http://127.0.0.1:8080"' \
+      'MAX_WAIT=60' \
+      '' \
+      'systemctl is-active --quiet docker || systemctl start docker' \
+      '' \
+      'if docker ps -a --format "{{.Names}}" | grep -qx "$CONTAINER_NAME"; then' \
+      '  if ! docker ps --format "{{.Names}}" | grep -qx "$CONTAINER_NAME"; then' \
+      '    docker start "$CONTAINER_NAME"' \
+      '  fi' \
+      'else' \
+      '  exit 0' \
+      'fi' \
+      '' \
+      'for i in $(seq 1 "$MAX_WAIT"); do' \
+      '  if curl -fsS --max-time 2 "$APP_URL/" >/dev/null 2>&1; then' \
+      '    break' \
+      '  fi' \
+      '  sleep 1' \
+      'done' \
+      '' \
+      'curl -fsS --max-time 15 "$APP_URL/api/health" >/dev/null || true' \
+      > /usr/local/bin/flashfeast-warmup.sh
+    chmod +x /usr/local/bin/flashfeast-warmup.sh
+
+    # Register systemd service to warm up container and Neon DB on every boot
+    printf '%s\n' \
+      '[Unit]' \
+      'Description=FlashFeast Container and Neon DB Warm-up' \
+      'After=network-online.target docker.service' \
+      'Requires=docker.service' \
+      '' \
+      '[Service]' \
+      'Type=oneshot' \
+      'ExecStart=/usr/local/bin/flashfeast-warmup.sh' \
+      'RemainAfterExit=yes' \
+      '' \
+      '[Install]' \
+      'WantedBy=multi-user.target' \
+      > /etc/systemd/system/flashfeast-warmup.service
+
+    systemctl daemon-reload
+    systemctl enable flashfeast-warmup.service
   EOF
 }
