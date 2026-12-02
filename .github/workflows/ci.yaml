@@ -72,8 +72,8 @@ jobs:
         id: deploy_vm
         uses: appleboy/ssh-action@v1.2.0
         with:
-          host: ${{ secrets.VM_IP }}
-          username: ${{ secrets.VM_USER }}
+          host: ${{ secrets.GCP_VM_IP }}
+          username: ${{ secrets.GCP_VM_USER }}
           key: ${{ secrets.SSH_KEY }}
           script: |
             echo "Logging into Docker Hub..."
