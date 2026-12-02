@@ -1608,28 +1608,6 @@ function App() {
   }, [sliderPaused]);
 
   useEffect(() => {
-    const heroAssets = [
-      appIcon,
-      ingredientSlides[0]?.image,
-      "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=2200&q=80"
-    ].filter(Boolean);
-
-    const links = heroAssets.map((href) => {
-      const link = document.createElement("link");
-      link.rel = "preload";
-      link.as = "image";
-      link.href = href;
-      link.crossOrigin = "anonymous";
-      document.head.appendChild(link);
-      return link;
-    });
-
-    return () => {
-      links.forEach((link) => link.remove());
-    };
-  }, []);
-
-  useEffect(() => {
     const node = trackingRef.current;
     if (!node || typeof IntersectionObserver === "undefined") {
       setTrackingVisible(true);
