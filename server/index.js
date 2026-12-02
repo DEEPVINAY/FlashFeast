@@ -4,6 +4,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import { query } from "./db.js";
+import { metricsMiddleware, metricsHandler } from "./metrics.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,6 +18,10 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
+app.use(metricsMiddleware);
+
+app.get("/metrics", metricsHandler);
+app.get("/healthz", (req, res) => res.json({ status: "ok" }));
 
 // --- Database Health Check ---
 app.get("/api/health", async (req, res) => {

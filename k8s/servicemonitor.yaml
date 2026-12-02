@@ -1,0 +1,17 @@
+# Needs the Prometheus Operator CRDs, which come with kube-prometheus-stack.
+# The "release: monitoring" label must match the helm release name.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: flashfeast
+  namespace: flashfeast
+  labels:
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app: flashfeast
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

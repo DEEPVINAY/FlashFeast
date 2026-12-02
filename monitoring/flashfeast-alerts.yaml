@@ -1,0 +1,62 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: flashfeast-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: flashfeast.rules
+      rules:
+        - alert: FlashFeastHighErrorRate
+          expr: |
+            (
+              (sum(rate(http_requests_total{namespace="flashfeast",status=~"5.."}[2m])) or vector(0))
+              / clamp_min(sum(rate(http_requests_total{namespace="flashfeast"}[2m])), 0.001)
+            ) > 0.05
+            and sum(rate(http_requests_total{namespace="flashfeast"}[2m])) > 0.05
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Flash Feast 5xx error rate above 5%"
+            description: "More than 5% of requests have failed for 2 minutes. Check recent deploys and the database connection."
+
+        - alert: FlashFeastHighLatency
+          expr: |
+            histogram_quantile(0.95,
+              sum(rate(http_request_duration_seconds_bucket{namespace="flashfeast"}[5m])) by (le)
+            ) > 0.3
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Flash Feast p95 latency above 300 ms"
+            description: "p95 request latency has been over 300 ms for 5 minutes."
+
+        - alert: FlashFeastPodsUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="flashfeast",deployment="flashfeast"} < 2
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Flash Feast has fewer than 2 healthy pods"
+            description: "Available replicas have been below 2 for a minute. Check kubectl get pods -n flashfeast."
+
+        - alert: FlashFeastPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="flashfeast"}[10m]) > 2
+          labels:
+            severity: warning
+          annotations:
+            summary: "A Flash Feast pod is restarting repeatedly"
+            description: "A container restarted more than 2 times in 10 minutes."
+
+        - alert: FlashFeastTargetDown
+          expr: absent(up{namespace="flashfeast",service="flashfeast"} == 1)
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Prometheus cannot scrape Flash Feast"
+            description: "No healthy /metrics target for 2 minutes."
