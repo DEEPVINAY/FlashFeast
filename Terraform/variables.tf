@@ -4,26 +4,31 @@ variable "gcp_project_id" {
 }
 
 variable "gcp_region" {
-  description = "GCP Region for Cloud Run"
+  description = "Default GCP region for the provider"
   type        = string
   default     = "asia-south1"
 }
 
-variable "service_name" {
-  description = "Name of the Cloud Run service"
+variable "gcp_zone" {
+  description = "GCP zone to deploy the VM into"
+  type        = string
+  default     = "asia-south1-a"
+}
+
+variable "vm_name" {
+  description = "Base name for the VM and related resources"
   type        = string
   default     = "flash-feast"
 }
 
-variable "container_image" {
-  description = "Docker image to deploy on Cloud Run"
+variable "machine_type" {
+  description = "Machine type for the VM"
   type        = string
-  default     = "gcr.io/cloudrun/hello" # Placeholder until first CI/CD push
+  default     = "e2-medium"
 }
 
-variable "database_url" {
-  description = "Neon PostgreSQL DATABASE_URL connection string"
-  type        = string
-  sensitive   = true
-  default     = ""
+variable "ssh_source_ranges" {
+  description = "CIDR ranges allowed to SSH into the VM"
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
 }

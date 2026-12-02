@@ -5,10 +5,10 @@ on:
     branches:
       - "version-*"
       - "main"
+  workflow_dispatch:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   test:
@@ -52,46 +52,62 @@ jobs:
           tags: |
             ${{ secrets.DOCKER_USERNAME }}/food-delivery-app:${{ github.ref_name }}
             ${{ secrets.DOCKER_USERNAME }}/food-delivery-app:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/food-delivery-app:latest
 
   deploy:
-    name: Deploy to Google Cloud Run
+    name: Deploy to Google Cloud VM
     needs: build-and-push
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v3
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          workload_identity_provider: ${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.SERVICE_ACCOUNT }}
+          node-version: 20
+          cache: npm
 
-      - name: Setup Google Cloud SDK
-        uses: google-github-actions/setup-gcloud@v3
+      - name: Deploy to VM via SSH
+        id: deploy_vm
+        uses: appleboy/ssh-action@v1.2.0
         with:
-          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          host: ${{ secrets.VM_IP }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            echo "Logging into Docker Hub..."
+            echo "${{ secrets.DOCKER_PASSWORD }}" | sudo docker login -u "${{ secrets.DOCKER_USERNAME }}" --password-stdin || true
 
-      - name: Deploy to Cloud Run
-        id: deploy_run
-        run: |
-          gcloud run deploy flash-feast \
-            --image ${{ secrets.DOCKER_USERNAME }}/food-delivery-app:${{ github.sha }} \
-            --region asia-south1 \
-            --platform managed \
-            --allow-unauthenticated \
-            --port 8080 \
-            --set-env-vars DATABASE_URL="${{ secrets.DATABASE_URL }}"
+            echo "Pulling latest image..."
+            sudo docker pull ${{ secrets.DOCKER_USERNAME }}/food-delivery-app:${{ github.sha }}
 
-          # Capture service URL
-          SERVICE_URL=$(gcloud run services describe flash-feast --platform managed --region asia-south1 --format 'value(status.url)')
-          echo "Service deployed successfully at: $SERVICE_URL"
-          echo "service_url=$SERVICE_URL" >> "$GITHUB_OUTPUT"
+            echo "Stopping old container..."
+            sudo docker stop app || true
+            sudo docker rm app || true
+            sudo docker stop flash-feast || true
+            sudo docker rm flash-feast || true
+
+            echo "Cleaning unused images..."
+            sudo docker image prune -af
+
+            echo "Starting new container..."
+            sudo docker run -d \
+              --restart unless-stopped \
+              --name app \
+              -p 80:8080 \
+              -p 8080:8080 \
+              -e NODE_ENV=production \
+              -e PORT=8080 \
+              -e DATABASE_URL='${{ secrets.DATABASE_URL }}' \
+              ${{ secrets.DOCKER_USERNAME }}/food-delivery-app:${{ github.sha }}
+
+            echo "Deployment completed successfully."
+            sudo docker ps --filter "name=app"
 
       - name: Record Deployment in Neon Postgres
         if: always()
         run: |
-          STATUS="${{ steps.deploy_run.outcome == 'success' && 'success' || 'failure' }}"
           npm ci
           node -e '
             import("./server/db.js").then(async ({ query }) => {
@@ -118,4 +134,4 @@ jobs:
           '
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          DEPLOY_STATUS: ${{ steps.deploy_run.outcome == 'success' && 'success' || 'failure' }}
+          DEPLOY_STATUS: ${{ steps.deploy_vm.outcome == 'success' && 'success' || 'failure' }}
