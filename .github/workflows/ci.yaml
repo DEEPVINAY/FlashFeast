@@ -111,8 +111,7 @@ jobs:
             docker run -d \
               --restart unless-stopped \
               --name app \
-              -p 80:8080 \
-              -p 8080:8080 \
+              -p 127.0.0.1:8080:8080 \
               -e NODE_ENV=production \
               -e PORT=8080 \
               -e DATABASE_URL \
