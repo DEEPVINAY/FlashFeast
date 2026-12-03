@@ -12,3 +12,7 @@ Terraform/.terraform.lock.hcl
 Terraform/crash.log
 .DS_Store
 .neon
+
+*.pem
+/downloads
+/downloads.pub
