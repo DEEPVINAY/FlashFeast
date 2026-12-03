@@ -120,7 +120,20 @@ jobs:
 
             echo "Verifying deployment..."
 
-            docker inspect app --format '{{.State.Running}}' | grep -q true
+            HEALTHY=0
+            for i in $(seq 1 15); do
+              if curl -fsS http://localhost:8080/api/health >/dev/null 2>&1; then
+                HEALTHY=1
+                break
+              fi
+              sleep 2
+            done
+
+            if [ "$HEALTHY" -ne 1 ]; then
+              echo "Health check failed after 15 attempts." >&2
+              docker logs --tail 20 app || true
+              exit 1
+            fi
 
             docker ps --filter "name=app"
 
