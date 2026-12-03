@@ -550,135 +550,15 @@ function SignupPage({ onBack, onOpenLogin, onSubmit }) {
   );
 }
 
-const restaurants = [
-  {
-    name: "Biryani By Kilo",
-    tag: "North Indian",
-    rating: 4.9,
-    eta: "18-24 min",
-    accent: "#ff6b35",
-    image:
-      "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=900&q=80"
-  },
-  {
-    name: "Dosa House Express",
-    tag: "South Indian",
-    rating: 4.8,
-    eta: "20-28 min",
-    accent: "#00a6a6",
-    image:
-      "https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=900&q=80"
-  },
-  {
-    name: "Tandoori Junction",
-    tag: "Tandoor & curries",
-    rating: 4.7,
-    eta: "15-22 min",
-    accent: "#d62828",
-    image:
-      "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=900&q=80"
-  },
-  {
-    name: "Burger District",
-    tag: "Burgers & wraps",
-    rating: 4.6,
-    eta: "17-24 min",
-    accent: "#7a3e12",
-    image:
-      "https://images.unsplash.com/photo-1551782450-a2132b4ba21d?auto=format&fit=crop&w=900&q=80"
-  },
-  {
-    name: "Sushi Sprint",
-    tag: "Sushi & bowls",
-    rating: 4.8,
-    eta: "22-30 min",
-    accent: "#2f5d8a",
-    image:
-      "https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?auto=format&fit=crop&w=900&q=80"
-  }
+// Deterministic accent colors and sample food images for live OSM restaurants
+const restaurantAccents = ["#ff6b35", "#00a6a6", "#d62828", "#7a3e12", "#2f5d8a"];
+const restaurantFallbackImages = [
+  "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=900&q=80",
+  "https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=900&q=80",
+  "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=900&q=80",
+  "https://images.unsplash.com/photo-1551782450-a2132b4ba21d?auto=format&fit=crop&w=900&q=80",
+  "https://images.unsplash.com/photo-1579584425555-c3ce17fd4351?auto=format&fit=crop&w=900&q=80"
 ];
-
-const cityRestaurantMap = {
-  Hyderabad: [
-    {
-      name: "Paradise Biryani",
-      tag: "Hyderabadi biryani",
-      eta: "16-22 min",
-      image: localRestaurantLogo("paradise.avif"),
-      imageFit: "contain"
-    },
-    {
-      name: "Chutneys Express",
-      tag: "Dosa & idli",
-      eta: "18-25 min",
-      image: localRestaurantLogo("chutneys.jpeg"),
-      imageFit: "contain"
-    },
-    {
-      name: "Shah Ghouse Kitchen",
-      tag: "Kebabs & haleem",
-      eta: "20-28 min",
-      image: localRestaurantLogo("shah-ghouse.avif"),
-      imageFit: "contain"
-    },
-    {
-      name: "Jubilee Burger Club",
-      tag: "Burgers & fries",
-      eta: "17-24 min",
-      image:
-        "https://images.unsplash.com/photo-1550317138-10000687a72b?auto=format&fit=crop&w=900&q=80"
-    },
-    {
-      name: "Banjara Bowl Co.",
-      tag: "Rice bowls",
-      eta: "22-30 min",
-      image:
-        "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=900&q=80"
-    }
-  ],
-  Bengaluru: [
-    { name: "CTR Tiffin Room", tag: "Benne dosa", eta: "17-24 min" },
-    { name: "Meghana Feast", tag: "Andhra biryani", eta: "20-29 min" },
-    { name: "Indiranagar Pizza Co.", tag: "Wood-fired pizza", eta: "18-26 min" },
-    { name: "Koramangala Smash", tag: "Burgers & wraps", eta: "16-24 min" },
-    { name: "Malleshwaram Bento Lab", tag: "Sushi bowls", eta: "22-31 min" }
-  ],
-  Mumbai: [
-    { name: "Bombay Canteen Go", tag: "Mumbai classics", eta: "18-26 min" },
-    { name: "Juhu Chaat Studio", tag: "Chaat & snacks", eta: "14-21 min" },
-    { name: "Bandra Burger Bar", tag: "Burgers", eta: "19-27 min" },
-    { name: "Colaba Coastal Grill", tag: "Seafood", eta: "21-30 min" },
-    { name: "Powai Bowl Kitchen", tag: "Asian bowls", eta: "22-31 min" }
-  ],
-  Delhi: [
-    { name: "Karol Bagh Tandoor", tag: "Butter chicken", eta: "18-25 min" },
-    { name: "Old Delhi Rolls", tag: "Kathi rolls", eta: "15-22 min" },
-    { name: "Saket Sushi Box", tag: "Sushi", eta: "22-31 min" },
-    { name: "Rajouri Garden Grill", tag: "Tandoori platters", eta: "19-27 min" },
-    { name: "CP Chaat Cart", tag: "Street snacks", eta: "16-23 min" }
-  ],
-  Chennai: [
-    { name: "Mylapore Meals", tag: "South Indian thali", eta: "16-23 min" },
-    { name: "Marina Dosa Cart", tag: "Dosa & filter coffee", eta: "14-20 min" },
-    { name: "Chettinad Flame", tag: "Chettinad curries", eta: "19-28 min" },
-    { name: "Adyar Seafood Pot", tag: "Seafood", eta: "21-30 min" },
-    { name: "T Nagar Kothu Lab", tag: "Parotta & kothu", eta: "18-26 min" }
-  ],
-  Pune: [
-    { name: "FC Road Tiffins", tag: "Breakfast & tiffins", eta: "17-24 min" },
-    { name: "Kalyani Biryani House", tag: "Spicy biryani", eta: "20-28 min" },
-    { name: "Baner Pizza Mill", tag: "Wood-fired pizza", eta: "19-27 min" },
-    { name: "Aundh Burger Yard", tag: "Burgers & shakes", eta: "18-25 min" },
-    { name: "Camp Bento Corner", tag: "Asian bowls", eta: "23-32 min" }
-  ],
-  Kolkata: [
-    { name: "Park Street Kosha", tag: "Bengali mains", eta: "19-27 min" },
-    { name: "Salt Lake Roll Co.", tag: "Kathi rolls", eta: "16-23 min" },
-    { name: "Howrah Biryani Pot", tag: "Kolkata biryani", eta: "21-30 min" },
-    { name: "Gariahat Burger Hub", tag: "Burgers & fries", eta: "18-26 min" },
-    { name: "New Town Bento Bar", tag: "Sushi bowls", eta: "23-32 min" }
-  ]
-};
 
 const cityMenuMap = {
   Hyderabad: [
@@ -963,16 +843,6 @@ function overflowMenuForRestaurant(restaurant) {
 
   return null;
 }
-
-const cityCoordinates = [
-  { city: "Hyderabad", lat: 17.385, lon: 78.4867 },
-  { city: "Bengaluru", lat: 12.9716, lon: 77.5946 },
-  { city: "Mumbai", lat: 19.076, lon: 72.8777 },
-  { city: "Delhi", lat: 28.6139, lon: 77.209 },
-  { city: "Chennai", lat: 13.0827, lon: 80.2707 },
-  { city: "Pune", lat: 18.5204, lon: 73.8567 },
-  { city: "Kolkata", lat: 22.5726, lon: 88.3639 }
-];
 
 const menu = [
   {
@@ -1309,32 +1179,6 @@ function distanceKm(a, b) {
   return Math.sqrt(latDiff * latDiff + lonDiff * lonDiff) * 111;
 }
 
-function nearestCity(coords) {
-  return cityCoordinates.reduce((nearest, candidate) => {
-    const distance = distanceKm(coords, candidate);
-    return distance < nearest.distance ? { ...candidate, distance } : nearest;
-  }, { ...cityCoordinates[0], distance: Number.POSITIVE_INFINITY }).city;
-}
-
-function cityPoint(city) {
-  const candidate = cityCoordinates.find((item) => item.city === city) || cityCoordinates[0];
-  return {
-    lat: candidate.lat,
-    lon: candidate.lon
-  };
-}
-
-function mapPointWithinCity(city, seed) {
-  const center = cityPoint(city);
-  const latSpread = ((seed.length * 17) % 100) / 1000 - 0.05;
-  const lonSpread = ((seed.length * 29) % 100) / 1000 - 0.05;
-
-  return {
-    lat: center.lat + latSpread,
-    lon: center.lon + lonSpread
-  };
-}
-
 function clampNumber(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
@@ -1524,23 +1368,23 @@ function formatRating(value) {
   return Number(value).toFixed(1);
 }
 
-function buildLocalMenu(city, localRestaurants) {
-  const cityMenus = cityMenuMap[city] || cityMenuMap.Hyderabad;
-  const fallbackMenus = cityMenuMap.Hyderabad;
+// Sample menu generator: attaches generic sample menu items to each real restaurant by id/cuisine
+function buildSampleMenuForRestaurants(nearbyRestaurants) {
+  const sampleMenus = cityMenuMap.Hyderabad;
 
-  return localRestaurants.flatMap((restaurant, restaurantIndex) => {
-    const menuSections = cityMenus[restaurantIndex]
-      || overflowMenuForRestaurant(restaurant)
-      || cityMenus[restaurantIndex % cityMenus.length]
-      || fallbackMenus[restaurantIndex % fallbackMenus.length];
+  return nearbyRestaurants.flatMap((restaurant, restaurantIndex) => {
+    const menuSections =
+      overflowMenuForRestaurant(restaurant) ||
+      sampleMenus[restaurantIndex % sampleMenus.length];
 
     return menuSections.flatMap((section, sectionIndex) =>
       section.items.map((dishName, dishIndex) => ({
-        id: `${city}-${restaurantIndex}-${sectionIndex}-${dishIndex}`,
+        id: `${restaurant.id || restaurantIndex}-${sectionIndex}-${dishIndex}`,
+        restaurantId: restaurant.id,
         name: dishName,
         kitchen: restaurant.name,
-        price: 149 + restaurantIndex * 55 + sectionIndex * 45 + dishIndex * 35,
-        rating: Math.max(4.4, (restaurant.rating || 4.8) - dishIndex * 0.06),
+        price: 149 + (restaurantIndex % 5) * 45 + sectionIndex * 40 + dishIndex * 30,
+        rating: Math.max(4.4, (restaurant.rating || 4.7) - dishIndex * 0.06),
         time: (restaurant.eta || "20-28 min").split("-")[0].trim(),
         category: section.section,
         image: imageForDish(dishName, section.section)
@@ -1564,14 +1408,24 @@ function App() {
   const [cancelledReason, setCancelledReason] = useState("");
   const [showCancelPicker, setShowCancelPicker] = useState(false);
   const [cancelReason, setCancelReason] = useState(cancelReasons[0]);
-  const [userCity, setUserCity] = useState("Hyderabad");
-  const [userCoords, setUserCoords] = useState(() => cityPoint("Hyderabad"));
+  const [locationName, setLocationName] = useState("");
+  const [userCoords, setUserCoords] = useState(null);
+  const [radiusKm, setRadiusKm] = useState(5);
+  const [nearbyRestaurants, setNearbyRestaurants] = useState([]);
+  const [locationStatus, setLocationStatus] = useState("loading"); // loading | ready | denied | error | insecure
+  const [locationMessage, setLocationMessage] = useState("");
+  const [showAreaPicker, setShowAreaPicker] = useState(false);
+  const [areaQuery, setAreaQuery] = useState("");
+  const [areaResults, setAreaResults] = useState([]);
+  const [areaSearching, setAreaSearching] = useState(false);
   const [routePoints, setRoutePoints] = useState([]);
-  const [locationLabel, setLocationLabel] = useState("Detecting nearby restaurants");
+  const [locationLabel, setLocationLabel] = useState("Finding restaurants near you...");
   const [authView, setAuthView] = useState(null);
   const [trackingVisible, setTrackingVisible] = useState(false);
   const [menuExpandedByFilter, setMenuExpandedByFilter] = useState({});
   const trackingRef = useRef(null);
+  const restaurantsRef = useRef(null);
+  const areaInputRef = useRef(null);
   const [user, setUser] = useState(() => {
     const saved = window.localStorage.getItem(sessionStorageKey);
     if (!saved) {
@@ -1634,42 +1488,231 @@ function App() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!navigator.geolocation) {
-      setLocationLabel("Popular restaurants near Hyderabad");
-      setUserCoords(cityPoint("Hyderabad"));
+  const resolveAreaName = async (lat, lng) => {
+    try {
+      const res = await fetch(
+        `/api/reverse-geocode?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`
+      );
+      if (!res.ok) return "Your location";
+      const data = await res.json();
+      return data?.area || "Your location";
+    } catch {
+      return "Your location";
+    }
+  };
+
+  const loadNearbyRestaurants = async (lat, lng, nextRadius = radiusKm, nextLabel = locationName) => {
+    setLocationStatus("loading");
+    setLocationMessage("");
+    setSelectedRestaurant("All nearby");
+
+    try {
+      const response = await fetch(
+        `/api/restaurants/nearby?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&radius_km=${encodeURIComponent(nextRadius)}`
+      );
+      const data = await response.json();
+
+      if (!response.ok) {
+        setNearbyRestaurants([]);
+        setLocationStatus("error");
+        setLocationMessage(
+          "We couldn't load nearby restaurants right now. Please try again in a moment."
+        );
+        return;
+      }
+
+      const rows = Array.isArray(data.restaurants) ? data.restaurants : [];
+      const label = nextLabel || "your location";
+      setNearbyRestaurants(rows);
+      setRadiusKm(nextRadius);
+      setLocationStatus("ready");
+      setShowAreaPicker(false);
+      setLocationLabel(
+        rows.length
+          ? `Restaurants within ${nextRadius} km of ${label}`
+          : `No restaurants found within ${nextRadius} km of ${label}`
+      );
+      if (data.warning) {
+        setLocationMessage(data.warning);
+      }
+    } catch {
+      setNearbyRestaurants([]);
+      setLocationStatus("error");
+      setLocationMessage(
+        "We couldn't reach our restaurant service right now. Please try again."
+      );
+    }
+  };
+
+  const requestUserLocation = () => {
+    if (!window.isSecureContext) {
+      setLocationStatus("insecure");
+      setLocationLabel("Location needs HTTPS");
+      setLocationMessage("Location needs HTTPS. Search your area below to find nearby restaurants.");
       return;
     }
 
+    if (!navigator.geolocation) {
+      setLocationStatus("error");
+      setLocationLabel("Location unavailable");
+      setLocationMessage("Geolocation is not supported by your browser. Search your area below.");
+      return;
+    }
+
+    setLocationStatus("loading");
+    setLocationLabel("Finding restaurants near you...");
+    setLocationMessage("");
+
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const city = nearestCity({
-          lat: coords.latitude,
-          lon: coords.longitude
-        });
-        setUserCity(city);
-        setUserCoords({ lat: coords.latitude, lon: coords.longitude });
-        setLocationLabel(`Popular restaurants near ${city}`);
+      async ({ coords }) => {
+        const nextCoords = { lat: coords.latitude, lon: coords.longitude };
+        setUserCoords(nextCoords);
+        setAreaResults([]);
+        const area = await resolveAreaName(nextCoords.lat, nextCoords.lon);
+        setLocationName(area);
+        loadNearbyRestaurants(nextCoords.lat, nextCoords.lon, radiusKm, area);
       },
-      () => {
-        setLocationLabel("Popular restaurants near Hyderabad");
-        setUserCoords(cityPoint("Hyderabad"));
+      (err) => {
+        if (err.code === 1) {
+          setLocationStatus("denied");
+          setLocationLabel("Search your area");
+          setLocationMessage("Location access was denied. Search your area below.");
+        } else {
+          setLocationStatus("error");
+          setLocationLabel("Location unavailable");
+          setLocationMessage("Could not determine your location. Try again or search your area.");
+        }
       },
-      { enableHighAccuracy: false, maximumAge: 300000, timeout: 5000 }
+      { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 }
     );
+  };
+
+  useEffect(() => {
+    if (!window.isSecureContext) {
+      setLocationStatus("insecure");
+      setLocationLabel("Location needs HTTPS");
+      setLocationMessage("Location needs HTTPS. Search your area below to find nearby restaurants.");
+      return undefined;
+    }
+
+    let permStatus = null;
+    const handlePermChange = () => {
+      if (!permStatus) return;
+      if (permStatus.state === "granted" || permStatus.state === "prompt") {
+        requestUserLocation();
+      } else if (permStatus.state === "denied") {
+        setLocationStatus("denied");
+        setLocationLabel("Search your area");
+        setLocationMessage("Location access was denied. Search your area below.");
+      }
+    };
+
+    async function initLocation() {
+      let state = "prompt";
+      try {
+        if (navigator.permissions?.query) {
+          permStatus = await navigator.permissions.query({ name: "geolocation" });
+          state = permStatus.state;
+          permStatus.addEventListener("change", handlePermChange);
+        }
+      } catch {
+        state = "prompt";
+      }
+
+      if (state === "denied") {
+        setLocationStatus("denied");
+        setLocationLabel("Search your area");
+        setLocationMessage("Location access is blocked. Search your area below.");
+      } else {
+        requestUserLocation();
+      }
+    }
+
+    initLocation();
+
+    return () => {
+      permStatus?.removeEventListener("change", handlePermChange);
+    };
   }, []);
+
+  const handleAreaSearch = async (event) => {
+    event.preventDefault();
+    const trimmed = areaQuery.trim();
+    if (trimmed.length < 2) {
+      setLocationMessage("Enter at least 2 characters to search an area.");
+      return;
+    }
+
+    setAreaSearching(true);
+    setLocationMessage("");
+
+    try {
+      const response = await fetch(`/api/geocode?q=${encodeURIComponent(trimmed)}`);
+      const data = await response.json();
+      if (!response.ok) {
+        setAreaResults([]);
+        setLocationMessage(data?.error || "Area search failed. Please try again.");
+        return;
+      }
+
+      const results = Array.isArray(data.results) ? data.results : [];
+      if (results.length === 0) {
+        setAreaResults([]);
+        setLocationMessage(`No matching locations found for "${trimmed}".`);
+        return;
+      }
+
+      if (results.length === 1) {
+        const match = results[0];
+        const shortName = match.display_name.split(",")[0].trim() || trimmed;
+        setUserCoords({ lat: match.latitude, lon: match.longitude });
+        setLocationName(shortName);
+        setAreaResults([]);
+        await loadNearbyRestaurants(match.latitude, match.longitude, radiusKm, shortName);
+      } else {
+        setAreaResults(results);
+      }
+    } catch {
+      setLocationMessage("Network error while searching area. Please try again.");
+    } finally {
+      setAreaSearching(false);
+    }
+  };
+
+  const selectGeocodedArea = (place) => {
+    const shortName = place.display_name.split(",")[0].trim() || "selected area";
+    setUserCoords({ lat: place.latitude, lon: place.longitude });
+    setLocationName(shortName);
+    setAreaResults([]);
+    loadNearbyRestaurants(place.latitude, place.longitude, radiusKm, shortName);
+  };
 
   const localRestaurants = useMemo(
     () =>
-      restaurants.map((restaurant, index) => ({
-        ...restaurant,
-        ...(cityRestaurantMap[userCity]?.[index] || {})
-      })),
-    [userCity]
+      nearbyRestaurants.map((restaurant, index) => {
+        const dist = Number(restaurant.distance_km ?? 0);
+        const etaMin = Math.max(12, Math.round(12 + dist * 4));
+        return {
+          id: restaurant.id,
+          osmId: restaurant.osm_id,
+          source: restaurant.source || "osm",
+          name: restaurant.name,
+          tag: restaurant.cuisine || "Restaurant",
+          address: restaurant.address || "",
+          latitude: Number(restaurant.latitude),
+          longitude: Number(restaurant.longitude),
+          distanceKm: dist,
+          rating: 4.5 + ((index % 5) * 0.1),
+          eta: `${etaMin}-${etaMin + 8} min`,
+          accent: restaurantAccents[index % restaurantAccents.length],
+          image: restaurantFallbackImages[index % restaurantFallbackImages.length]
+        };
+      }),
+    [nearbyRestaurants]
   );
   const localMenu = useMemo(
-    () => buildLocalMenu(userCity, localRestaurants),
-    [userCity, localRestaurants]
+    () => buildSampleMenuForRestaurants(localRestaurants),
+    [localRestaurants]
   );
   const localRestaurantsWithMenu = useMemo(
     () =>
@@ -1765,12 +1808,15 @@ function App() {
       ? "Delivered"
       : `${Math.max(2, 24 - Math.floor(progress / 5))} min`
     : "Waiting";
-  const trackedKitchenName =
+  const trackedRestaurant =
     selectedRestaurant === "All nearby"
-      ? cartItems[0]?.kitchen || localRestaurants[0]?.name || "Nearby kitchen"
-      : selectedRestaurant;
-  const restaurantPoint = mapPointWithinCity(userCity, trackedKitchenName);
-  const destinationPoint = userCoords || cityPoint(userCity);
+      ? localRestaurants.find((r) => r.name === cartItems[0]?.kitchen) || localRestaurants[0] || null
+      : localRestaurants.find((r) => r.name === selectedRestaurant) || localRestaurants[0] || null;
+  const trackedKitchenName = trackedRestaurant?.name || "Nearby kitchen";
+  const restaurantPoint = trackedRestaurant
+    ? { lat: trackedRestaurant.latitude, lon: trackedRestaurant.longitude }
+    : userCoords || { lat: 0, lon: 0 };
+  const destinationPoint = userCoords || { lat: 0, lon: 0 };
   const routeProgress = Math.min(1, Math.max(0, progress / 100));
   const defaultRoutePoints = [restaurantPoint, destinationPoint];
   const activeRoutePoints = routePoints.length > 1 ? routePoints : defaultRoutePoints;
@@ -1789,7 +1835,8 @@ function App() {
   const riderMapPoint = hasActiveOrder ? routeTravelPoint : destinationPoint;
   const riderMapPosition = mapOverlayPosition(riderMapPoint, overlayBounds);
   const riderMapLabel = hasActiveOrder ? `${eta} away` : hasDeliveredOrder ? "Arrived" : "Waiting";
-  const shouldLoadTracking = trackingVisible || hasActiveOrder || hasCancelledOrder;
+  const shouldLoadTracking =
+    Boolean(userCoords) && (trackingVisible || hasActiveOrder || hasCancelledOrder);
   const trackingMapUrl = shouldLoadTracking
     ? showLiveRider
       ? openStreetMapEmbedUrl(overlayBounds, riderMapPoint)
@@ -2023,6 +2070,16 @@ function App() {
     );
   }
 
+  const openLocationPicker = () => {
+    setShowAreaPicker(true);
+    window.requestAnimationFrame(() => {
+      restaurantsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.setTimeout(() => {
+        areaInputRef.current?.focus({ preventScroll: true });
+      }, 250);
+    });
+  };
+
   return (
     <>
       <main>
@@ -2030,6 +2087,8 @@ function App() {
         <Navbar
           cartCount={cartItems.length}
           user={user}
+          locationArea={userCoords ? locationName || "Your location" : ""}
+          onChangeLocation={openLocationPicker}
           onLogin={() => setAuthView("login")}
           onSignup={() => setAuthView("signup")}
           onLogout={logout}
@@ -2037,7 +2096,7 @@ function App() {
 
         <HeroSection
           locationLabel={locationLabel}
-          userCity={userCity}
+          userCity={locationName}
           slides={ingredientSlides}
           activeIndex={activeIngredient}
           setActiveIndex={setActiveIngredient}
@@ -2058,11 +2117,126 @@ function App() {
           ))}
         </section>
 
-      <section className="section" id="restaurants">
-        <div className="sectionHead">
+      <section className="section" id="restaurants" ref={restaurantsRef}>
+        <div className="sectionHead sectionHead--stacked">
           <span className="kicker">{locationLabel}</span>
-          <h2>Gourmet kitchens building clean menus tonight</h2>
+          <h2>Nearby kitchens cooking fresh tonight</h2>
         </div>
+
+        {locationStatus === "loading" && (
+          <div className="locationStatusText" role="status" aria-live="polite">
+            Finding restaurants near you...
+          </div>
+        )}
+
+        {(locationStatus === "denied" ||
+          locationStatus === "error" ||
+          locationStatus === "insecure" ||
+          showAreaPicker) && (
+          <div className="locationPromptCard" role="region" aria-label="Area search and location recovery">
+            <div className="locationPromptHeader">
+              <MapPin size={20} aria-hidden="true" />
+              <div>
+                <h3>
+                  {showAreaPicker && locationStatus === "ready"
+                    ? "Change delivery area"
+                    : "Search your area"}
+                </h3>
+                <p>
+                  {locationMessage ||
+                    "Enter your neighborhood or city to see nearby restaurants."}
+                </p>
+                {locationStatus === "denied" && (
+                  <p className="locationEnableHint">
+                    To turn location back on: click the lock or site-settings icon in your browser address bar, set Location to Allow, and click Try again.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <form className="areaSearchForm" onSubmit={handleAreaSearch}>
+              <input
+                ref={areaInputRef}
+                type="text"
+                value={areaQuery}
+                onChange={(event) => setAreaQuery(event.target.value)}
+                placeholder="Search your area (e.g. Banjara Hills, Hyderabad)"
+                aria-label="Search your area"
+              />
+              <button
+                type="submit"
+                className="locationBtnPrimary"
+                disabled={areaSearching}
+                aria-label="Search your area"
+              >
+                {areaSearching ? "Searching..." : "Search your area"}
+              </button>
+              {showAreaPicker && locationStatus === "ready" && (
+                <button
+                  type="button"
+                  className="locationBtnSecondary"
+                  onClick={() => setShowAreaPicker(false)}
+                  aria-label="Close area search"
+                >
+                  Cancel
+                </button>
+              )}
+              {(locationStatus === "denied" || locationStatus === "error") && (
+                <button
+                  type="button"
+                  className="locationBtnSecondary"
+                  onClick={() =>
+                    locationStatus === "error" && userCoords
+                      ? loadNearbyRestaurants(userCoords.lat, userCoords.lon, radiusKm, locationName)
+                      : requestUserLocation()
+                  }
+                  aria-label="Try again"
+                >
+                  Try again
+                </button>
+              )}
+            </form>
+
+            {areaResults.length > 0 && (
+              <div className="areaResultsList" role="list">
+                {areaResults.map((place) => (
+                  <button
+                    key={`${place.latitude}-${place.longitude}-${place.display_name}`}
+                    type="button"
+                    className="areaResultChip"
+                    onClick={() => selectGeocodedArea(place)}
+                    aria-label={`Select ${place.display_name}`}
+                  >
+                    {place.display_name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {locationStatus === "ready" && localRestaurantsWithMenu.length === 0 && (
+          <div className="locationPromptCard">
+            <p>
+              No restaurants found within {radiusKm} km, try a larger radius.
+            </p>
+            <div className="locationPromptActions">
+              {radiusKm < 10 && userCoords && (
+                <button
+                  type="button"
+                  className="locationBtnPrimary"
+                  onClick={() =>
+                    loadNearbyRestaurants(userCoords.lat, userCoords.lon, 10, locationName)
+                  }
+                  aria-label="Search within 10 km"
+                >
+                  Search within 10 km
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="restaurantGrid">
           {localRestaurantsWithMenu.map((restaurant, index) => (
             <article
@@ -2072,7 +2246,7 @@ function App() {
                   : "restaurantCard"
               }
               style={{ "--accent": restaurant.accent, "--delay": `${index * 90}ms` }}
-              key={restaurant.name}
+              key={restaurant.osmId || restaurant.id || restaurant.name}
               role="button"
               tabIndex={0}
               onClick={() => openRestaurantMenu(restaurant.name)}
@@ -2090,7 +2264,9 @@ function App() {
                 decoding="async"
               />
               <div className="restaurantOverlay">
-                <span>{restaurant.tag}</span>
+                <span>
+                  {restaurant.tag} • {restaurant.distanceKm.toFixed(1)} km away
+                </span>
                 <h3>{restaurant.name}</h3>
                 <div>
                   <Star size={16} fill="currentColor" />
@@ -2115,13 +2291,18 @@ function App() {
             </article>
           ))}
         </div>
+        {localRestaurantsWithMenu.some((r) => r.source === "google") && (
+          <p className="poweredByGoogle" aria-label="Powered by Google">
+            Powered by Google
+          </p>
+        )}
       </section>
 
       <section className="menuSection" id="menu">
         <div className="sectionHead">
           <span className="kicker">
             {selectedRestaurant === "All nearby"
-              ? `Menus near ${userCity}`
+              ? `Menus near ${locationName}`
               : `${selectedRestaurant} menu`}
           </span>
           <h2>
@@ -2380,9 +2561,9 @@ function App() {
               <iframe
                 className="mapFrame"
                 src={trackingMapUrl}
-                title={`Tracking map for ${trackedKitchenName} in ${userCity}`}
+                title={`Tracking map for ${trackedKitchenName} near ${locationName}`}
                 loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
+                referrerPolicy="strict-origin-when-cross-origin"
               />
             ) : (
               <div className="mapFrame mapFramePlaceholder" aria-hidden="true" />
@@ -2404,7 +2585,7 @@ function App() {
             </div>
             <div className="mapBadge destination" aria-label="Delivery destination">
               <MapPin size={16} />
-              <span>{hasCancelledOrder ? `${userCity} area` : "Your location"}</span>
+              <span>{hasCancelledOrder ? `${locationName} area` : "Your location"}</span>
             </div>
             {showLiveRider && (
               <div

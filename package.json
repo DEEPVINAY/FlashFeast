@@ -8,6 +8,7 @@
     "build": "vite build",
     "start": "node server/index.js",
     "migrate": "node server/migrate.js",
+    "warm-cache": "node server/warm-cache.js",
     "preview": "vite preview --host 0.0.0.0",
     "test": "echo \"No tests yet\""
   },

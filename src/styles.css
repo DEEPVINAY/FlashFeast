@@ -2791,3 +2791,181 @@ h3 {
   background: linear-gradient(135deg, var(--sage), var(--leaf));
   box-shadow: 0 14px 28px rgba(95, 138, 118, 0.18);
 }
+
+
+/* Location flow, responsive grid, and adaptive controls (8px scale) */
+.sectionHead--stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.sectionHead--stacked h2 {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.5vw, 2.1rem);
+  line-height: 1.2;
+  max-width: 24ch;
+}
+
+.locationStatusText {
+  padding: 16px 24px;
+  margin-bottom: 24px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(20, 42, 34, 0.12);
+  font-weight: 600;
+  color: #142a22;
+}
+
+.locationPromptCard {
+  margin: 0 auto 24px;
+  padding: 24px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(20, 42, 34, 0.12);
+  box-shadow: 0 10px 28px rgba(15, 34, 27, 0.08);
+  display: grid;
+  gap: 16px;
+}
+
+.locationPromptHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.locationPromptHeader h3 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.locationPromptHeader p {
+  margin: 0;
+  opacity: 0.85;
+  font-size: 0.94rem;
+}
+
+.locationEnableHint {
+  margin-top: 8px !important;
+  font-size: 0.85rem !important;
+  opacity: 0.75 !important;
+}
+
+.locationPromptActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.locationBtnPrimary,
+.locationBtnSecondary,
+.areaResultChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  border-radius: 12px;
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.locationBtnPrimary:focus-visible,
+.locationBtnSecondary:focus-visible,
+.areaResultChip:focus-visible,
+.areaSearchForm input:focus-visible,
+.restaurantMenuBtn:focus-visible {
+  outline: 2px solid #3f886b;
+  outline-offset: 2px;
+}
+
+.locationBtnPrimary {
+  border: none;
+  background: #142a22;
+  color: #ffffff;
+}
+
+.locationBtnPrimary:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.locationBtnSecondary,
+.areaResultChip {
+  border: 1px solid rgba(20, 42, 34, 0.2);
+  background: rgba(255, 255, 255, 0.95);
+  color: #142a22;
+}
+
+.areaSearchForm {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.areaSearchForm input {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(20, 42, 34, 0.22);
+  font: inherit;
+  font-size: 16px;
+}
+
+.areaResultsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#restaurants .restaurantGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+
+@media (min-width: 640px) {
+  #restaurants .restaurantGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  #restaurants .restaurantGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .areaSearchForm {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .areaSearchForm input,
+  .locationBtnPrimary,
+  .locationBtnSecondary,
+  .locationPromptActions > button,
+  #restaurants .restaurantMenuBtn {
+    width: 100%;
+    min-height: 48px;
+  }
+}
+
+
+.poweredByGoogle {
+  margin: 16px 0 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(20, 42, 34, 0.65);
+  text-align: right;
+}

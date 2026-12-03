@@ -3,6 +3,7 @@ import {
   ChevronRight,
   LogIn,
   LogOut,
+  MapPin,
   Menu,
   ShoppingBag,
   User,
@@ -21,6 +22,8 @@ const navigationLinks = [
 export default function Navbar({
   cartCount = 0,
   user = null,
+  locationArea = "",
+  onChangeLocation,
   onLogin,
   onSignup,
   onLogout
@@ -74,6 +77,24 @@ export default function Navbar({
             ))}
           </nav>
         </div>
+
+        {locationArea && (
+          <div className="ff-navbar__locationChip" aria-label={`Current area: ${locationArea}`}>
+            <MapPin size={14} aria-hidden="true" />
+            <span className="ff-navbar__locationText">{locationArea}</span>
+            <button
+              type="button"
+              className="ff-navbar__locationChange"
+              onClick={() => {
+                closeMobileMenu();
+                onChangeLocation?.();
+              }}
+              aria-label="Change location"
+            >
+              Change
+            </button>
+          </div>
+        )}
 
         <div className="ff-navbar__actionsWrap">
           <div className="ff-navbar__desktopActions">

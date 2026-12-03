@@ -71,6 +71,9 @@ jobs:
           cache: npm
 
       
+      - name: Record Deploy Start Time
+        run: echo "DEPLOY_START=$(date +%s)" >> "$GITHUB_ENV"
+
       - name: Deploy to VM via SSH
         id: deploy_vm
         uses: appleboy/ssh-action@v1.2.0
@@ -127,6 +130,9 @@ jobs:
       - name: Record Deployment in Neon Postgres
         if: always()
         run: |
+          DEPLOY_END=$(date +%s)
+          DEPLOY_START_TS="${DEPLOY_START:-$DEPLOY_END}"
+          export DEPLOY_DURATION=$((DEPLOY_END > DEPLOY_START_TS ? DEPLOY_END - DEPLOY_START_TS : 0))
           npm ci
           node -e '
             import("./server/db.js").then(async ({ query }) => {
@@ -140,7 +146,7 @@ jobs:
                   "production",
                   "${{ github.ref_name }} (${{ github.sha }})",
                   process.env.DEPLOY_STATUS,
-                  Math.floor(process.uptime()),
+                  Number(process.env.DEPLOY_DURATION),
                   "${{ github.actor }}"
                 ]);
                 console.log("✅ Deployment recorded to Neon PostgreSQL.");

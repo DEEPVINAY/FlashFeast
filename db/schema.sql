@@ -59,3 +59,36 @@ VALUES
     'success', 64, 0, 95.00,
     'github-actions'
 );
+
+
+-- ====================================================================
+-- RESTAURANTS & OVERPASS GRID CACHE (NEON POSTGRESQL)
+-- ====================================================================
+
+CREATE TABLE IF NOT EXISTS restaurants (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    osm_id TEXT NOT NULL UNIQUE,
+    name VARCHAR(255) NOT NULL,
+    source VARCHAR(20) NOT NULL DEFAULT 'osm',
+    cuisine VARCHAR(120),
+    address TEXT,
+    latitude DOUBLE PRECISION NOT NULL,
+    longitude DOUBLE PRECISION NOT NULL,
+    expires_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS source VARCHAR(20) NOT NULL DEFAULT 'osm';
+ALTER TABLE restaurants ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
+
+CREATE INDEX IF NOT EXISTS idx_restaurants_lat_lng
+    ON restaurants (latitude, longitude);
+
+CREATE TABLE IF NOT EXISTS restaurant_fetch_cells (
+    cell_key VARCHAR(64) PRIMARY KEY,
+    latitude DOUBLE PRECISION NOT NULL,
+    longitude DOUBLE PRECISION NOT NULL,
+    radius_km DOUBLE PRECISION NOT NULL,
+    fetched_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
