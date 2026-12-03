@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import crypto from "crypto";
 import path from "path";
 import { fileURLToPath } from "url";
 import dotenv from "dotenv";
@@ -23,20 +24,37 @@ app.use(express.json());
 // --- Database Health Check ---
 app.get("/api/health", async (req, res) => {
   try {
-    const result = await query("SELECT NOW() AS current_time, current_database() AS db_name;");
-    res.json({
-      status: "ok",
-      service: "FlashFeast API",
-      database: "Neon Postgres",
-      data: result.rows[0]
-    });
+    await query("SELECT 1;");
+    res.json({ status: "ok" });
   } catch (error) {
-    console.error("Health check error:", error);
-    res.status(500).json({ status: "error", message: error.message });
+    console.error("Health check error:", error.message);
+    res.status(500).json({ status: "error" });
   }
 });
 
+function requireAdminToken(req, res, next) {
+  const expected = process.env.ADMIN_API_TOKEN;
+  if (!expected) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  const authHeader = req.get("authorization") || "";
+  const match = /^Bearer\s+(.+)$/i.exec(authHeader);
+  if (!match) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  const providedDigest = crypto.createHash("sha256").update(match[1]).digest();
+  const expectedDigest = crypto.createHash("sha256").update(expected).digest();
+  if (!crypto.timingSafeEqual(providedDigest, expectedDigest)) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+
+  return next();
+}
+
 // --- API Routes for Deployments ---
+app.use("/api/deployments", requireAdminToken);
 
 // 1. View deployment history with timestamps
 app.get("/api/deployments", async (req, res) => {
