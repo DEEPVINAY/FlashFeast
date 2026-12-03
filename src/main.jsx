@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Bike,
@@ -29,6 +29,12 @@ import Navbar from "./Navbar";
 import "./styles.css";
 import HeroSection from "./HeroSection";
 import appIcon from "./assets/app-icon.svg";
+import {
+  ALL_CATEGORIES,
+  ALL_RESTAURANTS_ID,
+  useMenuFilters
+} from "./hooks/useMenuFilters";
+import { useCart } from "./hooks/useCart";
 
 const usersStorageKey = "flashfeast-users";
 const sessionStorageKey = "flashfeast-user";
@@ -1379,8 +1385,8 @@ function buildSampleMenuForRestaurants(nearbyRestaurants) {
 
     return menuSections.flatMap((section, sectionIndex) =>
       section.items.map((dishName, dishIndex) => ({
-        id: `${restaurant.id || restaurantIndex}-${sectionIndex}-${dishIndex}`,
-        restaurantId: restaurant.id,
+        id: `${restaurant.restaurantKey || restaurant.id || restaurantIndex}-${sectionIndex}-${dishIndex}`,
+        restaurantId: String(restaurant.restaurantKey || restaurant.id || restaurantIndex),
         name: dishName,
         kitchen: restaurant.name,
         price: 149 + (restaurantIndex % 5) * 45 + sectionIndex * 40 + dishIndex * 30,
@@ -1394,15 +1400,11 @@ function buildSampleMenuForRestaurants(nearbyRestaurants) {
 }
 
 function App() {
-  const [cart, setCart] = useState({});
-  const [activeCategory, setActiveCategory] = useState("All");
-  const [selectedRestaurant, setSelectedRestaurant] = useState("All nearby");
   const [progress, setProgress] = useState(0);
-  const [query, setQuery] = useState("");
-  const deferredQuery = useDeferredValue(query);
   const [activeIngredient, setActiveIngredient] = useState(0);
   const [sliderPaused, setSliderPaused] = useState(false);
   const [orderStarted, setOrderStarted] = useState(false);
+  const [orderSubmitting, setOrderSubmitting] = useState(false);
   const [orderId, setOrderId] = useState("");
   const [cancelledOrderId, setCancelledOrderId] = useState("");
   const [cancelledReason, setCancelledReason] = useState("");
@@ -1421,10 +1423,12 @@ function App() {
   const [routePoints, setRoutePoints] = useState([]);
   const [locationLabel, setLocationLabel] = useState("Finding restaurants near you...");
   const [authView, setAuthView] = useState(null);
+  const [returnToCheckout, setReturnToCheckout] = useState(false);
   const [trackingVisible, setTrackingVisible] = useState(false);
   const [menuExpandedByFilter, setMenuExpandedByFilter] = useState({});
   const trackingRef = useRef(null);
   const restaurantsRef = useRef(null);
+  const menuRef = useRef(null);
   const areaInputRef = useRef(null);
   const [user, setUser] = useState(() => {
     const saved = window.localStorage.getItem(sessionStorageKey);
@@ -1504,7 +1508,6 @@ function App() {
   const loadNearbyRestaurants = async (lat, lng, nextRadius = radiusKm, nextLabel = locationName) => {
     setLocationStatus("loading");
     setLocationMessage("");
-    setSelectedRestaurant("All nearby");
 
     try {
       const response = await fetch(
@@ -1692,8 +1695,10 @@ function App() {
       nearbyRestaurants.map((restaurant, index) => {
         const dist = Number(restaurant.distance_km ?? 0);
         const etaMin = Math.max(12, Math.round(12 + dist * 4));
+        const restaurantKey = String(restaurant.osm_id || restaurant.id || index);
         return {
           id: restaurant.id,
+          restaurantKey,
           osmId: restaurant.osm_id,
           source: restaurant.source || "osm",
           name: restaurant.name,
@@ -1718,41 +1723,34 @@ function App() {
     () =>
       localRestaurants.map((restaurant) => ({
         ...restaurant,
-        menuCount: localMenu.filter((item) => item.kitchen === restaurant.name).length
+        menuCount: localMenu.filter(
+          (item) => String(item.restaurantId) === String(restaurant.restaurantKey)
+        ).length
       })),
     [localMenu, localRestaurants]
   );
-  const selectedRestaurantProfile = useMemo(
-    () =>
-      localRestaurantsWithMenu.find((restaurant) => restaurant.name === selectedRestaurant) ||
-      null,
-    [localRestaurantsWithMenu, selectedRestaurant]
-  );
+  const {
+    selectedRestaurantId,
+    setSelectedRestaurantId,
+    activeCategory,
+    setActiveCategory,
+    query,
+    setQuery,
+    restaurantOptions,
+    selectedRestaurantProfile,
+    categories,
+    filteredMenu,
+    registerChipRef
+  } = useMenuFilters(localRestaurantsWithMenu, localMenu);
   const selectedRestaurantItems = useMemo(
-    () => localMenu.filter((item) => item.kitchen === selectedRestaurant),
-    [localMenu, selectedRestaurant]
+    () =>
+      localMenu.filter(
+        (item) => String(item.restaurantId) === String(selectedRestaurantId)
+      ),
+    [localMenu, selectedRestaurantId]
   );
-  const restaurantOptions = useMemo(
-    () => ["All nearby", ...localRestaurants.map((item) => item.name)],
-    [localRestaurants]
-  );
-  const categories = useMemo(
-    () => ["All", ...new Set(localMenu.map((item) => item.category))],
-    [localMenu]
-  );
-  const filteredMenu = useMemo(() => {
-    const needle = deferredQuery.toLowerCase();
-    return localMenu.filter((item) => {
-      const matchesCategory =
-        activeCategory === "All" || item.category === activeCategory;
-      const matchesRestaurant =
-        selectedRestaurant === "All nearby" || item.kitchen === selectedRestaurant;
-      const searchText = `${item.name} ${item.kitchen} ${item.category}`.toLowerCase();
-      return matchesCategory && matchesRestaurant && searchText.includes(needle);
-    });
-  }, [activeCategory, deferredQuery, localMenu, selectedRestaurant]);
   const menuDisplayLimit = 5;
-  const menuExpansionKey = `${selectedRestaurant}::${activeCategory}`;
+  const menuExpansionKey = `${selectedRestaurantId}::${activeCategory}`;
   const isMenuExpanded = Boolean(menuExpandedByFilter[menuExpansionKey]);
   const visibleMenuItems = isMenuExpanded
     ? filteredMenu
@@ -1772,29 +1770,23 @@ function App() {
     );
   };
 
-  const cartItems = useMemo(
-    () =>
-      Object.entries(cart)
-        .map(([id, quantity]) => ({
-          ...localMenu.find((item) => item.id === id),
-          quantity
-        }))
-        .filter((item) => item.name && item.quantity > 0),
-    [cart, localMenu]
-  );
-
-  const subtotal = cartItems.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0
-  );
-  const delivery = cartItems.length ? (subtotal > 799 ? 0 : 49) : 0;
+  const {
+    items: cartItems,
+    subtotal,
+    delivery,
+    serviceFee,
+    total,
+    pendingSwitch,
+    getItemQuantity,
+    updateCartItem,
+    confirmRestaurantSwitch,
+    dismissRestaurantSwitch
+  } = useCart();
   const deliveryLabel = !cartItems.length
     ? currency(0)
     : delivery === 0
       ? "Free"
       : currency(delivery);
-  const serviceFee = cartItems.length ? 19 : 0;
-  const total = subtotal + delivery + serviceFee;
   const hasActiveOrder = orderStarted && progress < 100;
   const hasCancelledOrder = !orderStarted && Boolean(cancelledOrderId);
   const activeStep = orderStarted
@@ -1809,9 +1801,13 @@ function App() {
       : `${Math.max(2, 24 - Math.floor(progress / 5))} min`
     : "Waiting";
   const trackedRestaurant =
-    selectedRestaurant === "All nearby"
-      ? localRestaurants.find((r) => r.name === cartItems[0]?.kitchen) || localRestaurants[0] || null
-      : localRestaurants.find((r) => r.name === selectedRestaurant) || localRestaurants[0] || null;
+    selectedRestaurantId === ALL_RESTAURANTS_ID
+      ? localRestaurants.find((r) => String(r.restaurantKey) === String(cartItems[0]?.restaurantId)) ||
+        localRestaurants[0] ||
+        null
+      : localRestaurants.find((r) => String(r.restaurantKey) === String(selectedRestaurantId)) ||
+        localRestaurants[0] ||
+        null;
   const trackedKitchenName = trackedRestaurant?.name || "Nearby kitchen";
   const restaurantPoint = trackedRestaurant
     ? { lat: trackedRestaurant.latitude, lon: trackedRestaurant.longitude }
@@ -1911,49 +1907,62 @@ function App() {
     shouldLoadTracking
   ]);
 
-  function updateCart(id, delta) {
-    setCart((current) => ({
-      ...current,
-      [id]: Math.max(0, (current[id] || 0) + delta)
-    }));
-  }
-
-  function openRestaurantMenu(restaurantName) {
-    setSelectedRestaurant(restaurantName);
-    setActiveCategory("All");
+  function openRestaurantMenu(restaurantKey) {
+    setSelectedRestaurantId(String(restaurantKey));
+    setActiveCategory(ALL_CATEGORIES);
     setQuery("");
     window.requestAnimationFrame(() => {
-      document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" });
+      menuRef.current?.scrollIntoView({ behavior: "smooth" });
     });
   }
 
+  function handleStartOrdering() {
+    if (!userCoords) {
+      restaurantsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (locationStatus !== "denied" && locationStatus !== "insecure") {
+        requestUserLocation();
+      } else {
+        window.setTimeout(() => areaInputRef.current?.focus({ preventScroll: true }), 250);
+      }
+      return;
+    }
+
+    const target = menuRef.current || restaurantsRef.current;
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   function startOrder() {
-    if (!cartItems.length) {
+    if (!cartItems.length || orderSubmitting) {
       return;
     }
 
     if (!user) {
+      setReturnToCheckout(true);
       setAuthView("login");
       return;
     }
 
     if (hasActiveOrder) {
       window.setTimeout(() => {
-        document.getElementById("tracking")?.scrollIntoView({ behavior: "smooth" });
+        trackingRef.current?.scrollIntoView({ behavior: "smooth" });
       }, 80);
       return;
     }
 
-    setOrderStarted(true);
-    setProgress(3);
-    setOrderId(`FF-${Math.floor(1000 + Math.random() * 9000)}`);
-    setCancelledOrderId("");
-    setCancelledReason("");
-    setShowCancelPicker(false);
-    setCancelReason(cancelReasons[0]);
+    setOrderSubmitting(true);
     window.setTimeout(() => {
-      document.getElementById("tracking")?.scrollIntoView({ behavior: "smooth" });
-    }, 80);
+      setOrderStarted(true);
+      setProgress(3);
+      setOrderId(`FF-${Math.floor(1000 + Math.random() * 9000)}`);
+      setCancelledOrderId("");
+      setCancelledReason("");
+      setShowCancelPicker(false);
+      setCancelReason(cancelReasons[0]);
+      setOrderSubmitting(false);
+      window.setTimeout(() => {
+        trackingRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 80);
+    }, 180);
   }
 
   function requestOrderCancellation() {
@@ -2009,6 +2018,12 @@ function App() {
     setUser(profile);
     window.localStorage.setItem(sessionStorageKey, JSON.stringify(profile));
     setAuthView(null);
+    if (returnToCheckout) {
+      setReturnToCheckout(false);
+      window.setTimeout(() => {
+        document.getElementById("checkout")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 80);
+    }
     return { ok: true };
   }
 
@@ -2042,6 +2057,12 @@ function App() {
     setUser(profile);
     window.localStorage.setItem(sessionStorageKey, JSON.stringify(profile));
     setAuthView(null);
+    if (returnToCheckout) {
+      setReturnToCheckout(false);
+      window.setTimeout(() => {
+        document.getElementById("checkout")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 80);
+    }
     return { ok: true };
   }
 
@@ -2246,14 +2267,14 @@ function App() {
                   : "restaurantCard"
               }
               style={{ "--accent": restaurant.accent, "--delay": `${index * 90}ms` }}
-              key={restaurant.osmId || restaurant.id || restaurant.name}
+              key={restaurant.restaurantKey}
               role="button"
               tabIndex={0}
-              onClick={() => openRestaurantMenu(restaurant.name)}
+              onClick={() => openRestaurantMenu(restaurant.restaurantKey)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
-                  openRestaurantMenu(restaurant.name);
+                  openRestaurantMenu(restaurant.restaurantKey);
                 }
               }}
             >
@@ -2281,7 +2302,7 @@ function App() {
                   type="button"
                   onClick={(event) => {
                     event.stopPropagation();
-                    openRestaurantMenu(restaurant.name);
+                    openRestaurantMenu(restaurant.restaurantKey);
                   }}
                 >
                   View menu
@@ -2298,15 +2319,15 @@ function App() {
         )}
       </section>
 
-      <section className="menuSection" id="menu">
+      <section className="menuSection" id="menu" ref={menuRef}>
         <div className="sectionHead">
           <span className="kicker">
-            {selectedRestaurant === "All nearby"
-              ? `Menus near ${locationName}`
-              : `${selectedRestaurant} menu`}
+            {selectedRestaurantId === ALL_RESTAURANTS_ID
+              ? `Menus near ${locationName || "you"}`
+              : `${selectedRestaurantProfile?.name || "Restaurant"} menu`}
           </span>
           <h2>
-            {selectedRestaurant === "All nearby"
+            {selectedRestaurantId === ALL_RESTAURANTS_ID
               ? "Build a nutrition-forward order"
               : "Order a clean plate from this kitchen"}
           </h2>
@@ -2347,7 +2368,7 @@ function App() {
                     key={item.id}
                     type="button"
                     className="menuSpotlightItem"
-                    onClick={() => updateCart(item.id, 1)}
+                    onClick={() => updateCartItem(item, 1)}
                   >
                     <img src={item.image} alt={item.name} loading="lazy" decoding="async" />
                     <span>
@@ -2361,7 +2382,7 @@ function App() {
                 <button
                   type="button"
                   className="menuSpotlightPrimary"
-                  onClick={() => setSelectedRestaurant("All nearby")}
+                  onClick={() => setSelectedRestaurantId(ALL_RESTAURANTS_ID)}
                 >
                   Back to all menus
                 </button>
@@ -2387,20 +2408,27 @@ function App() {
                 aria-label="Search menu"
               />
             </div>
-            <div className="tabs limitedTabs" aria-label="Menu categories">
-              {restaurantOptions.map((restaurantName) => (
+            <div className="tabs limitedTabs" role="tablist" aria-label="Filter by restaurant">
+              {restaurantOptions.map((option) => (
                 <button
-                  className={restaurantName === selectedRestaurant ? "active" : ""}
-                  onClick={() => setSelectedRestaurant(restaurantName)}
-                  key={restaurantName}
+                  type="button"
+                  role="tab"
+                  aria-selected={option.id === selectedRestaurantId}
+                  ref={registerChipRef(option.id)}
+                  className={option.id === selectedRestaurantId ? "active" : ""}
+                  onClick={() => setSelectedRestaurantId(option.id)}
+                  key={option.id}
                 >
-                  {restaurantName}
+                  {option.name}
                 </button>
               ))}
             </div>
-            <div className="tabs categoryTabs limitedTabs" aria-label="Food categories">
+            <div className="tabs categoryTabs limitedTabs" role="tablist" aria-label="Food categories">
               {categories.map((category) => (
                 <button
+                  type="button"
+                  role="tab"
+                  aria-selected={category === activeCategory}
                   className={category === activeCategory ? "active" : ""}
                   onClick={() => setActiveCategory(category)}
                   key={category}
@@ -2409,67 +2437,109 @@ function App() {
                 </button>
               ))}
             </div>
+            {pendingSwitch && (
+              <div className="cartSwitchBanner" role="alert">
+                <p>
+                  Your cart has items from <strong>{pendingSwitch.currentRestaurantName}</strong>.
+                  Replace cart with items from <strong>{pendingSwitch.nextRestaurantName}</strong>?
+                </p>
+                <div className="cartSwitchActions">
+                  <button type="button" className="locationBtnPrimary" onClick={confirmRestaurantSwitch}>
+                    Clear &amp; add
+                  </button>
+                  <button type="button" className="locationBtnSecondary" onClick={dismissRestaurantSwitch}>
+                    Keep current cart
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="menuGrid">
-              {visibleMenuItems.map((item, index) => (
-                <article
-                  className="menuCard menuCardAnimated"
-                  key={item.id}
-                  role="button"
-                  tabIndex={0}
-                  style={{ animationDelay: `${index * 70}ms` }}
-                  onClick={() => updateCart(item.id, 1)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      updateCart(item.id, 1);
-                    }
-                  }}
-                >
-                  <img src={item.image} alt={item.name} loading="lazy" decoding="async" />
-                  <div className="menuInfo">
-                    <span>{item.kitchen}</span>
-                    <h3>{item.name}</h3>
-                    <div className="menuMeta">
-                      <span>
-                        <Star size={15} fill="currentColor" />
-                        {formatRating(item.rating)}
-                      </span>
-                      <span>
-                        <Clock3 size={15} />
-                        {item.time}
-                      </span>
-                    </div>
-                    <div className="menuFooter">
-                      <strong>{currency(item.price)}</strong>
-                      <div className="quantity">
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            updateCart(item.id, -1);
-                          }}
-                          aria-label={`Remove ${item.name}`}
-                        >
-                          <Minus size={15} />
-                        </button>
-                        <span>{cart[item.id] || 0}</span>
-                        <button
-                          type="button"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            updateCart(item.id, 1);
-                          }}
-                          aria-label={`Add ${item.name}`}
-                        >
-                          <Plus size={15} />
-                        </button>
+              {visibleMenuItems.length === 0 ? (
+                <div className="menuEmptyState">
+                  <p>No items found for this restaurant/category.</p>
+                  {(selectedRestaurantId !== ALL_RESTAURANTS_ID ||
+                    activeCategory !== ALL_CATEGORIES ||
+                    query.trim() !== "") && (
+                    <button
+                      type="button"
+                      className="locationBtnSecondary"
+                      onClick={() => {
+                        setSelectedRestaurantId(ALL_RESTAURANTS_ID);
+                        setActiveCategory(ALL_CATEGORIES);
+                        setQuery("");
+                      }}
+                    >
+                      Show all items
+                    </button>
+                  )}
+                </div>
+              ) : (
+                visibleMenuItems.map((item, index) => {
+                  const qty = getItemQuantity(item);
+                  return (
+                    <article
+                      className="menuCard menuCardAnimated"
+                      key={item.id}
+                      role="button"
+                      tabIndex={0}
+                      style={{ animationDelay: `${index * 70}ms` }}
+                      onClick={() => updateCartItem(item, 1)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          updateCartItem(item, 1);
+                        }
+                      }}
+                    >
+                      <img src={item.image} alt={item.name} loading="lazy" decoding="async" />
+                      <div className="menuInfo">
+                        <span>{item.kitchen}</span>
+                        <h3>{item.name}</h3>
+                        <div className="menuMeta">
+                          <span>
+                            <Star size={15} fill="currentColor" />
+                            {formatRating(item.rating)}
+                          </span>
+                          <span>
+                            <Clock3 size={15} />
+                            {item.time}
+                          </span>
+                        </div>
+                        <div className="menuFooter">
+                          <strong>{currency(item.price)}</strong>
+                          <div className="quantity">
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                updateCartItem(item, -1);
+                              }}
+                              disabled={qty === 0}
+                              aria-label={`Remove ${item.name}`}
+                            >
+                              <Minus size={15} />
+                            </button>
+                            <span>{qty}</span>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                updateCartItem(item, 1);
+                              }}
+                              aria-label={`Add ${item.name}`}
+                            >
+                              <Plus size={15} />
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                </article>
-              ))}
+                    </article>
+                  );
+                })
+              )}
               {hasMoreMenuItems && (
                 <button
+                  type="button"
                   className="viewMoreButton"
                   onClick={toggleMenuExpansion}
                   aria-expanded={isMenuExpanded}
@@ -2492,7 +2562,7 @@ function App() {
             </div>
             <div className="cartList">
               {cartItems.map((item) => (
-                <div className="cartItem" key={item.id}>
+                <div className="cartItem" key={item.key}>
                   <img src={item.image} alt="" loading="lazy" decoding="async" />
                   <div>
                     <strong>{item.name}</strong>
@@ -2519,18 +2589,36 @@ function App() {
               </strong>
             </div>
             <button
+              type="button"
               className="checkoutBtn"
               onClick={startOrder}
-              disabled={!cartItems.length}
+              disabled={!cartItems.length || orderSubmitting}
+              aria-label={
+                !cartItems.length
+                  ? "Add items to continue"
+                  : !user
+                    ? "Login to place order"
+                    : "Place order"
+              }
             >
-              {user ? <IndianRupee size={19} /> : <LogIn size={19} />}
-              {!user
-                ? "Login to place order"
-                : hasActiveOrder
-                  ? "Track current order"
-                  : hasCancelledOrder
-                    ? "Place a new order"
-                    : "Place order & track"}
+              {!cartItems.length ? (
+                <ShoppingBag size={19} />
+              ) : user ? (
+                <IndianRupee size={19} />
+              ) : (
+                <LogIn size={19} />
+              )}
+              {!cartItems.length
+                ? "Add items to continue"
+                : orderSubmitting
+                  ? "Placing order..."
+                  : !user
+                    ? "Login to place order"
+                    : hasActiveOrder
+                      ? "Track current order"
+                      : hasCancelledOrder
+                        ? "Place a new order"
+                        : "Place order"}
             </button>
           </aside>
         </div>
@@ -2739,10 +2827,15 @@ function App() {
           <span className="kicker">FeastPass</span>
           <h2>Free delivery, priority couriers, and surprise chef drops.</h2>
         </div>
-        <a className="primaryBtn" href="#menu">
+        <button
+          type="button"
+          className="primaryBtn"
+          onClick={handleStartOrdering}
+          aria-label="Start ordering"
+        >
           <Utensils size={19} />
           Start ordering
-        </a>
+        </button>
       </section>
       </main>
     </>

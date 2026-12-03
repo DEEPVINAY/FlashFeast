@@ -1376,16 +1376,12 @@ h3 {
   border: 1px solid var(--glass-border);
   border-radius: 28px;
   box-shadow: var(--glass-shadow);
-  transform-style: preserve-3d;
-  transition:
-    transform 220ms ease,
-    box-shadow 220ms ease;
+  transition: box-shadow 220ms ease;
 }
 
 .menuPanel:hover,
 .checkout:hover,
 .trackingPanel:hover {
-  transform: translateY(-6px) rotateX(3deg);
   box-shadow: var(--depth-3);
 }
 
@@ -1415,10 +1411,19 @@ h3 {
 }
 
 .tabs {
+  position: relative;
+  z-index: 3;
   display: flex;
   gap: 10px;
   overflow-x: auto;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
   padding-bottom: 12px;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .categoryTabs {
@@ -1426,11 +1431,21 @@ h3 {
 }
 
 .tabs button {
+  position: relative;
+  z-index: 1;
   flex: 0 0 auto;
   padding: 10px 14px;
   color: var(--muted);
   border-radius: 999px;
   font-weight: 850;
+  white-space: nowrap;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.tabs button:focus-visible {
+  outline: 2px solid var(--leaf);
+  outline-offset: 2px;
 }
 
 .tabsMore {
@@ -1641,10 +1656,18 @@ h3 {
 }
 
 .checkoutBtn:disabled,
-.courier button:disabled {
+.courier button:disabled,
+.quantity button:disabled {
   cursor: not-allowed;
-  opacity: 0.48;
+  opacity: 0.55;
   transform: none;
+  box-shadow: none;
+}
+
+.checkoutBtn:disabled {
+  background: #cbd7d0;
+  color: #4f6358;
+  opacity: 1;
 }
 
 .trackingLayout {
@@ -2099,7 +2122,12 @@ h3 {
       center/cover;
   border-radius: 30px;
   box-shadow: var(--glass-shadow);
-  transform: translateZ(38px) rotateX(2deg);
+}
+
+.rewards .primaryBtn {
+  position: relative;
+  z-index: 2;
+  touch-action: manipulation;
 }
 
 .rewards .kicker {
@@ -2968,4 +2996,47 @@ h3 {
   font-weight: 600;
   color: rgba(20, 42, 34, 0.65);
   text-align: right;
+}
+
+
+.cartSwitchBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(255, 248, 236, 0.96);
+  border: 1px solid rgba(214, 150, 48, 0.35);
+}
+
+.cartSwitchBanner p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.cartSwitchActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.menuEmptyState {
+  grid-column: 1 / -1;
+  padding: 32px 24px;
+  border-radius: 18px;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--glass-border);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.menuEmptyState p {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 700;
 }
