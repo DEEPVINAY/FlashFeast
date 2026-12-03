@@ -72,11 +72,23 @@ export function useMenuFilters(localRestaurants, localMenu) {
     }
   }, [localRestaurants, selectedRestaurantId]);
 
-  // Smoothly scroll the active restaurant chip into view (especially helpful on mobile horizontal overflow)
+  const prevRestaurantIdRef = useRef(selectedRestaurantId);
+
+  // Smoothly scroll the active restaurant chip horizontally inside the chip bar (never scroll page vertically)
   useEffect(() => {
+    const changed = prevRestaurantIdRef.current !== selectedRestaurantId;
+    prevRestaurantIdRef.current = selectedRestaurantId;
+
+    if (!changed && selectedRestaurantId === ALL_RESTAURANTS_ID) {
+      return;
+    }
+
     const activeChip = chipRefs.current.get(String(selectedRestaurantId));
-    if (activeChip && typeof activeChip.scrollIntoView === "function") {
-      activeChip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    const container = activeChip?.parentElement;
+    if (activeChip && container && typeof container.scrollTo === "function") {
+      const targetLeft =
+        activeChip.offsetLeft - container.clientWidth / 2 + activeChip.clientWidth / 2;
+      container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
     }
   }, [selectedRestaurantId, localRestaurants.length]);
 
